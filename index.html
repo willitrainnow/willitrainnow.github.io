@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>willitrainnow</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--text:#0f1a2b;--muted:#5b6b82;--line:#dde4ee;--yes:#1d6fe0;--yesbg:#e4eefd;--no:#c98200;--nobg:#fff3d6;--bar:#9db8e6}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1320;--card:#141e30;--text:#e8eef9;--muted:#8fa0ba;--line:#25324a;--yes:#6aaaff;--yesbg:#14284a;--no:#f2bb4a;--nobg:#3a2f12;--bar:#3d5f94}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:24px 14px}
+main{width:100%;max-width:560px}
+h1{font-size:18px;margin:0 0 16px;letter-spacing:.3px;font-weight:600}
+h1 span{color:var(--yes)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+button{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+button.primary{background:var(--yes);border-color:var(--yes);color:#fff}
+button:hover{filter:brightness(.96)}
+.muted{color:var(--muted);font-size:14px}
+.hint{margin:10px 0 0}
+#results{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+#results button{text-align:left}
+.verdict{text-align:center;padding:26px 14px}
+.verdict .big{font-size:84px;font-weight:800;line-height:1;margin:6px 0}
+.verdict.yes{background:var(--yesbg);color:var(--yes)}
+.verdict.no{background:var(--nobg);color:var(--no)}
+.verdict .sub{color:var(--text);opacity:.8}
+.loc{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.loc b{display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.tag.yes{background:var(--yesbg);color:var(--yes)}
+.tag.no{background:var(--nobg);color:var(--no)}
+.tag.err{background:var(--line);color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:10px}
+.bars i{flex:1;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
+.bars i.now{outline:2px solid var(--yes);outline-offset:1px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>willit<span>rain</span>now</h1>
+
+  <section class="card" id="setup" hidden>
+    <b>Where are you?</b>
+    <p class="muted" style="margin:4px 0 12px">Use your exact GPS position, search a place, or type coordinates like 47.1585, 27.6014. It is saved in this browser only.</p>
+    <div class="row">
+      <button class="primary" id="gps">Use my exact location</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="q" placeholder="City, address or lat, lon" autocomplete="off">
+      <button id="find">Search</button>
+    </div>
+    <div id="results"></div>
+    <p class="muted hint" id="msg"></p>
+  </section>
+
+  <section id="main" hidden>
+    <div class="card verdict" id="verdict">
+      <div class="muted">Will it rain for the rest of today?</div>
+      <div class="big" id="vword">…</div>
+      <div class="sub" id="vsub">Checking the forecasts…</div>
+    </div>
+
+    <div class="card">
+      <div class="loc">
+        <div><b id="locname"></b><span class="muted" id="locsub"></span></div>
+        <div class="row"><button id="refresh">Refresh</button><button id="change">Change</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>Rain chance through the day</b>
+      <div class="bars" id="bars"></div>
+      <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+    </div>
+
+    <div class="card">
+      <b>What each source says</b>
+      <table style="margin-top:8px">
+        <thead><tr><th>Source</th><th class="n">Rain left (mm)</th><th class="n">Chance</th><th class="n">Call</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY = 'willitrainnow:location';
+const $ = id => document.getElementById(id);
+let loc = null;
+let offsetSec = -new Date().getTimezoneOffset() * 60;
+
+function readLoc() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function writeLoc(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} }
+
+async function getJSON(url) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 12000);
+  try {
+    const r = await fetch(url, { signal: c.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const pick = (o, k) => { const key = Object.keys(o).find(x => x === k || x.startsWith(k + '_')); return key ? o[key] : null; };
+const num = v => (v === null || v === undefined || isNaN(+v)) ? null : +v;
+
+/* ---------- sources ---------- */
+const OM_MODELS = [
+  ['Open-Meteo (best match)', ''],
+  ['ECMWF IFS', 'ecmwf_ifs025'],
+  ['NOAA GFS', 'gfs_seamless'],
+  ['DWD ICON', 'icon_seamless'],
+  ['Météo-France', 'meteofrance_seamless'],
+  ['Canada GEM', 'gem_seamless']
+];
+
+async function openMeteo(label, model) {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
+    + `&daily=precipitation_sum,precipitation_probability_max&hourly=precipitation_probability,precipitation`
+    + `&current=precipitation&timezone=auto&forecast_days=1` + (model ? `&models=${model}` : '');
+  const j = await getJSON(u);
+  if (j.utc_offset_seconds !== undefined) offsetSec = j.utc_offset_seconds;
+  const hr = new Date(Date.now() + (j.utc_offset_seconds ?? offsetSec) * 1000).getUTCHours();
+  const hp = pick(j.hourly, 'precipitation_probability');
+  const hm = pick(j.hourly, 'precipitation');
+  const rest = arr => (arr ? arr.slice(hr).filter(x => x !== null) : []);
+  const mmDay = num(pick(j.daily, 'precipitation_sum')?.[0]);
+  const mmRest = hm ? rest(hm).reduce((s, x) => s + x, 0) : mmDay;
+  const pr = rest(hp);
+  return {
+    name: label,
+    mm: mmRest === null ? null : +mmRest.toFixed(1),
+    mmDay,
+    prob: pr.length ? Math.max(...pr) : null,
+    hourlyProb: hp,
+    hourlyMm: hm,
+    nowMm: num(j.current?.precipitation)
+  };
+}
+
+async function metNo() {
+  const j = await getJSON(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${loc.lat.toFixed(4)}&lon=${loc.lon.toFixed(4)}`);
+  const nowLocal = Date.now() + offsetSec * 1000;
+  const endUtc = (Math.floor(nowLocal / 864e5) + 1) * 864e5 - offsetSec * 1000;
+  let mm = 0, seen = 0;
+  for (const p of j.properties.timeseries) {
+    const t = Date.parse(p.time);
+    const a = p.data.next_1_hours?.details?.precipitation_amount;
+    if (t >= Date.now() - 36e5 && t < endUtc && a !== undefined) { mm += a; seen++; }
+  }
+  if (!seen) throw new Error('no data');
+  return { name: 'MET Norway (rest of day)', mm: +mm.toFixed(1), prob: null };
+}
+
+async function wttr() {
+  const j = await getJSON(`https://wttr.in/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}?format=j1`);
+  const h = j.weather[0].hourly;
+  const hr = new Date(Date.now() + offsetSec * 1000).getUTCHours();
+  const ahead = h.filter(x => +x.time / 100 + 3 > hr);
+  const sum = a => a.reduce((s, x) => s + (+x.precipMM || 0), 0);
+  return {
+    name: 'wttr.in (rest of day)',
+    mm: +sum(ahead).toFixed(1),
+    mmDay: +sum(h).toFixed(1),
+    prob: ahead.length ? Math.max(...ahead.map(x => +x.chanceofrain || 0)) : 0
+  };
+}
+
+const saysRain = s => (s.mm !== null && s.mm >= 0.3) || (s.prob !== null && s.prob >= 50);
+
+/* ---------- run ---------- */
+async function run() {
+  $('setup').hidden = true; $('main').hidden = false;
+  $('locname').textContent = loc.name;
+  $('locsub').textContent = ' ' + loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4);
+  $('verdict').className = 'card verdict';
+  $('vword').textContent = '…'; $('vsub').textContent = 'Checking the forecasts…';
+  $('rows').innerHTML = ''; $('bars').innerHTML = '';
+
+  // first one sets the location's UTC offset, the rest run in parallel
+  const first = await openMeteo(...OM_MODELS[0]).then(v => ({ ok: true, v }), e => ({ ok: false, e }));
+  const jobs = [
+    ...OM_MODELS.slice(1).map(([l, m]) => openMeteo(l, m)),
+    metNo(), wttr()
+  ];
+  const names = [...OM_MODELS.slice(1).map(m => m[0]), 'MET Norway', 'wttr.in'];
+  const settled = await Promise.allSettled(jobs);
+
+  const list = [];
+  list.push(first.ok ? { ...first.v, ok: true } : { name: OM_MODELS[0][0], ok: false });
+  settled.forEach((r, i) => list.push(r.status === 'fulfilled' ? { ...r.value, ok: true } : { name: names[i], ok: false }));
+
+  const good = list.filter(s => s.ok);
+  const tbody = $('rows');
+  list.forEach(s => {
+    const tr = document.createElement('tr');
+    const call = !s.ok ? '<span class="tag err">n/a</span>' : saysRain(s) ? '<span class="tag yes">rain</span>' : '<span class="tag no">dry</span>';
+    tr.innerHTML = `<td></td><td class="n">${s.ok && s.mm !== null ? s.mm.toFixed(1) : '–'}</td><td class="n">${s.ok && s.prob !== null ? s.prob + '%' : '–'}</td><td class="n">${call}</td>`;
+    tr.firstChild.textContent = s.name;
+    tbody.appendChild(tr);
+  });
+
+  if (!good.length) {
+    $('vword').textContent = '?';
+    $('vsub').textContent = 'Could not reach any weather source. Check your connection and refresh.';
+    return;
+  }
+
+  const yes = good.filter(saysRain).length;
+  const rain = yes * 2 > good.length;
+  const v = $('verdict');
+  v.classList.add(rain ? 'yes' : 'no');
+  $('vword').textContent = rain ? 'YES' : 'NO';
+  let sub = `${yes} of ${good.length} sources expect rain for the rest of today.`;
+  if (first.ok && first.v.nowMm > 0) sub = 'It is raining right now. ' + sub;
+  const ref = good.find(s => s.mmDay !== undefined && s.mmDay !== null && s.mm !== null);
+  if (ref && ref.mmDay - ref.mm >= 0.3) sub += ` It already rained earlier today (${(ref.mmDay - ref.mm).toFixed(1)} mm).`;
+  $('vsub').textContent = sub;
+
+  // hourly bars from best match
+  const src = first.ok ? first.v : null;
+  if (src && (src.hourlyProb || src.hourlyMm)) {
+    const hp = src.hourlyProb && src.hourlyProb.some(x => x !== null) ? src.hourlyProb : null;
+    const vals = hp || src.hourlyMm.map(x => Math.min(100, (x || 0) * 50));
+    const hourNow = new Date(Date.now() + offsetSec * 1000).getUTCHours();
+    vals.forEach((x, i) => {
+      const b = document.createElement('i');
+      b.style.height = Math.max(3, x || 0) + '%';
+      b.title = String(i).padStart(2, '0') + ':00 · ' + (hp ? (x || 0) + '%' : (src.hourlyMm[i] || 0) + ' mm');
+      if (i === hourNow) b.className = 'now';
+      if (i < hourNow) b.style.opacity = '.35';
+      $('bars').appendChild(b);
+    });
+  }
+}
+
+/* ---------- setup ---------- */
+function setMsg(t) { $('msg').textContent = t || ''; }
+function choose(l) { loc = l; writeLoc(l); run(); }
+
+$('gps').onclick = () => {
+  if (!navigator.geolocation) return setMsg('Geolocation is not available here. Search for your place instead.');
+  setMsg('Getting your position…');
+  navigator.geolocation.getCurrentPosition(
+    p => choose({ name: 'Your location', lat: p.coords.latitude, lon: p.coords.longitude }),
+    e => setMsg('Could not get your position (' + e.message + '). Try searching instead.'),
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+};
+
+async function search() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  const m = q.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if (m) {
+    const lat = +m[1], lon = +m[2];
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return choose({ name: 'Custom location', lat, lon });
+    return setMsg('Those coordinates are out of range.');
+  }
+  setMsg('Searching…'); $('results').innerHTML = '';
+  try {
+    const j = await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=5&name=' + encodeURIComponent(q));
+    if (!j.results || !j.results.length) return setMsg('No places found. Try another spelling.');
+    setMsg('');
+    j.results.forEach(r => {
+      const b = document.createElement('button');
+      b.textContent = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+      b.onclick = () => choose({ name: b.textContent, lat: r.latitude, lon: r.longitude });
+      $('results').appendChild(b);
+    });
+  } catch (e) { setMsg('Search failed. Check your connection.'); }
+}
+$('find').onclick = search;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+$('refresh').onclick = run;
+$('change').onclick = () => { $('main').hidden = true; $('setup').hidden = false; setMsg(''); $('results').innerHTML = ''; };
+
+loc = readLoc();
+if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') run();
+else { loc = null; $('setup').hidden = false; }
+</script>
+</body>
+</html>
