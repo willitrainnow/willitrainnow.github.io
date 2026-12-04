@@ -4,94 +4,121 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>willitrainnow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--text:#0f1a2b;--muted:#5b6b82;--line:#dde4ee;--yes:#1d6fe0;--yesbg:#e4eefd;--no:#c98200;--nobg:#fff3d6;--bar:#9db8e6}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1320;--card:#141e30;--text:#e8eef9;--muted:#8fa0ba;--line:#25324a;--yes:#6aaaff;--yesbg:#14284a;--no:#f2bb4a;--nobg:#3a2f12;--bar:#3d5f94}}
+:root{--page:#eef3f7;--ink:#10243a;--muted:#5f7387;--line:#d5dfe8;--bar:#9dbbd6;--rain:#2272b5;--dry:#b87a00;--field:#fff}
+@media(prefers-color-scheme:dark){:root{--page:#0b141f;--ink:#e6eef6;--muted:#8da1b5;--line:#1f3042;--bar:#35597d;--rain:#6fb0e8;--dry:#f0b84a;--field:#122030}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:24px 14px}
-main{width:100%;max-width:560px}
-h1{font-size:18px;margin:0 0 16px;letter-spacing:.3px;font-weight:600}
-h1 span{color:var(--yes)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-input{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
-button{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;cursor:pointer}
-button.primary{background:var(--yes);border-color:var(--yes);color:#fff}
-button:hover{filter:brightness(.96)}
-.muted{color:var(--muted);font-size:14px}
-.hint{margin:10px 0 0}
-#results{margin-top:10px;display:flex;flex-direction:column;gap:6px}
-#results button{text-align:left}
-.verdict{text-align:center;padding:26px 14px}
-.verdict .big{font-size:84px;font-weight:800;line-height:1;margin:6px 0}
-.verdict.yes{background:var(--yesbg);color:var(--yes)}
-.verdict.no{background:var(--nobg);color:var(--no)}
-.verdict .sub{color:var(--text);opacity:.8}
-.loc{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.loc b{display:block}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-weight:500;color:var(--muted);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
-td{padding:8px 4px;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
-td.n,th.n{text-align:right}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
-.tag.yes{background:var(--yesbg);color:var(--yes)}
-.tag.no{background:var(--nobg);color:var(--no)}
-.tag.err{background:var(--line);color:var(--muted)}
-.bars{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:10px}
-.bars i{flex:1;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
-.bars i.now{outline:2px solid var(--yes);outline-offset:1px}
-.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+button{font:inherit;cursor:pointer;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:10px 18px;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rain);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--page);border-color:var(--ink);font-weight:600;width:100%;padding:14px 18px}
+input{flex:1;min-width:0;padding:12px 16px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit}
+.muted{color:var(--muted)}
 [hidden]{display:none!important}
+
+/* hero */
+.verdict{--fg:#eaf3fa;--a:#1d3248;--b:#3a5a78;position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:440px;padding:20px 24px 28px;border-radius:32px;color:var(--fg);background:linear-gradient(170deg,var(--a),var(--b))}
+.verdict.no{--fg:#0d2b45;--a:#a9d8f0;--b:#f4f9ee}
+.verdict>*{position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.loc b{display:block;font-weight:600;font-size:17px;line-height:1.25}
+.loc span{display:block;font-size:13px;opacity:.7}
+.acts{display:flex;gap:6px;flex-shrink:0}
+.acts button{background:rgba(255,255,255,.14);border:0;color:inherit;padding:8px 14px;font-size:14px}
+.verdict.no .acts button{background:rgba(13,43,69,.1)}
+.ask{margin-top:auto;font-size:17px;opacity:.85}
+.big{font-size:clamp(130px,38vw,210px);font-weight:800;line-height:.88;letter-spacing:-.045em;font-variation-settings:"opsz" 96;margin:6px 0 10px -4px}
+.sub{margin:0;max-width:36ch;font-size:17px;opacity:.92}
+
+/* rain: the one moving thing */
+.verdict.yes::before,.verdict.yes::after{content:"";position:absolute;inset:-35%;z-index:0;transform:rotate(14deg);pointer-events:none}
+.verdict.yes::before{background:linear-gradient(90deg,rgba(196,224,246,.5) 0 1.5px,transparent 1.5px) 0 0/43px 100%;-webkit-mask:repeating-linear-gradient(#000 0 20px,transparent 20px 68px);mask:repeating-linear-gradient(#000 0 20px,transparent 20px 68px);animation:fall1 1.15s linear infinite}
+.verdict.yes::after{background:linear-gradient(90deg,rgba(196,224,246,.28) 0 1px,transparent 1px) 17px 0/61px 100%;-webkit-mask:repeating-linear-gradient(#000 0 14px,transparent 14px 83px);mask:repeating-linear-gradient(#000 0 14px,transparent 14px 83px);animation:fall2 1.7s linear infinite}
+@keyframes fall1{to{-webkit-mask-position:0 68px;mask-position:0 68px}}
+@keyframes fall2{to{-webkit-mask-position:0 83px;mask-position:0 83px}}
+.verdict.no::before{content:"";position:absolute;z-index:0;width:300px;height:300px;right:-90px;top:-90px;border-radius:50%;background:radial-gradient(circle,#ffe39a 0 34%,rgba(255,227,154,0) 68%)}
+@media(prefers-reduced-motion:reduce){.verdict.yes::before,.verdict.yes::after{animation:none}}
+
+/* day + sources */
+.part{padding:28px 12px 0}
+h2{font-size:20px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em}
+.hint{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:104px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;background:var(--bar);border-radius:4px 4px 0 0;min-height:3px}
+.bars i.now{background:var(--rain);outline:2px solid var(--rain);outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th{font-weight:400;font-size:13px;color:var(--muted);text-align:left;padding:6px 0}
+td{padding:11px 0;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-weight:600;font-size:14px;white-space:nowrap}
+.tag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:currentColor}
+.tag.yes{color:var(--rain)}
+.tag.no{color:var(--dry)}
+.tag.err{color:var(--muted);font-weight:400}
+.foot{padding:36px 12px 0;font-size:14px;color:var(--muted)}
+
+/* setup */
+.setup{padding:36px 12px 0}
+.setup .brand{font-weight:800;font-size:18px;letter-spacing:-.02em;margin-bottom:56px}
+.setup h1{font-size:clamp(44px,13vw,64px);line-height:1;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
+.setup p{margin:0 0 28px;max-width:38ch}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.row{display:flex;gap:8px}
+#results{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+#results button{text-align:left;border-radius:16px}
+#msg{margin:12px 0 0;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
-<main>
-  <h1>willit<span>rain</span>now</h1>
-
-  <section class="card" id="setup" hidden>
-    <b>Where are you?</b>
-    <p class="muted" style="margin:4px 0 12px">Use your exact GPS position, search a place, or type coordinates like 47.1585, 27.6014. It is saved in this browser only.</p>
+<div class="wrap">
+  <section class="setup" id="setup" hidden>
+    <div class="brand">willitrainnow</div>
+    <h1>Where are you?</h1>
+    <p class="muted">Your place is saved in this browser only, so next time you open the app the answer is already there.</p>
+    <button class="primary" id="gps">Use my exact location</button>
+    <div class="or">or</div>
     <div class="row">
-      <button class="primary" id="gps">Use my exact location</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <input id="q" placeholder="City, address or lat, lon" autocomplete="off">
+      <input id="q" placeholder="City, address, or 47.16, 27.60" autocomplete="off">
       <button id="find">Search</button>
     </div>
     <div id="results"></div>
-    <p class="muted hint" id="msg"></p>
+    <p id="msg"></p>
   </section>
 
   <section id="main" hidden>
-    <div class="card verdict" id="verdict">
-      <div class="muted">Will it rain for the rest of today?</div>
-      <div class="big" id="vword">…</div>
-      <div class="sub" id="vsub">Checking the forecasts…</div>
-    </div>
-
-    <div class="card">
-      <div class="loc">
-        <div><b id="locname"></b><span class="muted" id="locsub"></span></div>
-        <div class="row"><button id="refresh">Refresh</button><button id="change">Change</button></div>
+    <header class="verdict" id="verdict">
+      <div class="top">
+        <div class="loc"><b id="locname"></b><span id="locsub"></span></div>
+        <div class="acts"><button id="refresh">Refresh</button><button id="change">Change place</button></div>
       </div>
-    </div>
+      <div class="ask">Will it rain for the rest of today?</div>
+      <div class="big" id="vword">…</div>
+      <p class="sub" id="vsub">Checking the forecasts…</p>
+    </header>
 
-    <div class="card">
-      <b>Rain chance through the day</b>
+    <section class="part">
+      <h2>Hour by hour</h2>
+      <p class="hint">Chance of rain each hour. Faded hours have already passed.</p>
       <div class="bars" id="bars"></div>
       <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
-    </div>
+    </section>
 
-    <div class="card">
-      <b>What each source says</b>
-      <table style="margin-top:8px">
+    <section class="part">
+      <h2>What each source says</h2>
+      <table>
         <thead><tr><th>Source</th><th class="n">Rain left (mm)</th><th class="n">Chance</th><th class="n">Call</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-    </div>
+    </section>
+    <div class="foot">willitrainnow</div>
   </section>
-</main>
+</div>
 
 <script>
 const KEY = 'willitrainnow:location';
@@ -183,7 +210,7 @@ async function run() {
   $('setup').hidden = true; $('main').hidden = false;
   $('locname').textContent = loc.name;
   $('locsub').textContent = ' ' + loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4);
-  $('verdict').className = 'card verdict';
+  $('verdict').className = 'verdict';
   $('vword').textContent = '…'; $('vsub').textContent = 'Checking the forecasts…';
   $('rows').innerHTML = ''; $('bars').innerHTML = '';
 
@@ -220,8 +247,10 @@ async function run() {
   const rain = yes * 2 > good.length;
   const v = $('verdict');
   v.classList.add(rain ? 'yes' : 'no');
-  $('vword').textContent = rain ? 'YES' : 'NO';
-  let sub = `${yes} of ${good.length} sources expect rain for the rest of today.`;
+  $('vword').textContent = rain ? 'Yes' : 'No';
+  let sub = rain ? `${yes} of ${good.length} sources expect rain for the rest of today.`
+    : yes === 0 ? `All ${good.length} sources expect it to stay dry for the rest of today.`
+    : `Only ${yes} of ${good.length} sources expect rain for the rest of today.`;
   if (first.ok && first.v.nowMm > 0) sub = 'It is raining right now. ' + sub;
   const ref = good.find(s => s.mmDay !== undefined && s.mmDay !== null && s.mm !== null);
   if (ref && ref.mmDay - ref.mm >= 0.3) sub += ` It already rained earlier today (${(ref.mmDay - ref.mm).toFixed(1)} mm).`;
