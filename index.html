@@ -64,7 +64,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
 /* setup */
 .setup{padding:36px 12px 0}
-.setup .brand{font-weight:800;font-size:18px;letter-spacing:-.02em;margin-bottom:56px}
+.setup .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.02em;margin-bottom:56px}
+.brand img{height:32px;width:auto;max-width:48px;object-fit:contain;display:block}
 .setup h1{font-size:clamp(44px,13vw,64px);line-height:1;letter-spacing:-.04em;margin:0 0 14px;font-weight:800}
 .setup p{margin:0 0 28px;max-width:38ch}
 .or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:14px}
@@ -78,7 +79,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <div class="wrap">
   <section class="setup" id="setup" hidden>
-    <div class="brand">willitrainnow <img src="cloud.png"></div>
+    <div class="brand">willitrainnow <img src="cloud.png" alt="" width="32" height="32" onerror="this.remove()"></div>
     <h1>Where are you?</h1>
     <p class="muted">Your place is saved in this browser only, so next time you open the app the answer is already there.</p>
     <button class="primary" id="gps">Use my exact location</button>
